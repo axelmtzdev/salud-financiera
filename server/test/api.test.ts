@@ -268,6 +268,19 @@ describe('metas y pagos', () => {
     assert.equal(byId['vac'].day, 15);
   });
 
+  it('conserva los ingresos programados como ingresos (con su segundo día)', async () => {
+    const { token } = await register('nomina@correo.mx');
+    const nomina = {
+      id: 'nomina', name: 'Nómina', category: 'Salario', amount: 16000, frequency: 'mensual', day: 15, month: null,
+      subscription: false, kind: 'fijo', type: 'ingreso', secondDay: 30,
+    };
+    const res = await call('POST', '/api/data/changes', token, { upsert: { recurring: [nomina] }, remove: {} });
+    assert.equal(res.statusCode, 204, res.body);
+    const { data } = (await call('GET', '/api/data', token)).json();
+    assert.equal(data.recurring[0].type, 'ingreso');
+    assert.equal(data.recurring[0].secondDay, 30);
+  });
+
   it('la migración convierte los gastos planeados anteriores en pagos únicos', async () => {
     const { token, user } = await register('luis@correo.mx');
     await db.query(`INSERT INTO user_items (user_id, kind, key, data) VALUES ($1, 'planned', 'p1', $2::jsonb)`, [

@@ -7,6 +7,12 @@ services:
     plan: free
     region: oregon
     rootDir: server
+    # La API incluye la validación compartida del frontend (src/app/shared): un cambio ahí
+    # también debe redesplegarla, no solo los cambios dentro de server/.
+    buildFilter:
+      paths:
+        - server/**
+        - src/app/shared/**
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
