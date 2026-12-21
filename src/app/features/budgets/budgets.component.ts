@@ -11,11 +11,12 @@ import { BudgetLine, SUGGESTION_MONTHS } from '../../shared/utils/budget.utils';
 import { daysInMonth, lastMonthKeys, monthKey, monthLabel, todayIso } from '../../shared/utils/date.utils';
 import { formatCurrency, formatPercent } from '../../shared/utils/format.utils';
 import { normalizeText } from '../../shared/utils/text.utils';
+import { MoneyInputDirective, formatMoney } from '../../shared/directives/money-input.directive';
 
 /** Topes mensuales por categoría: cuánto llevas, cuánto te queda y a qué ritmo vas. */
 @Component({
   selector: 'app-budgets',
-  imports: [LucideDynamicIcon, CardComponent, StatTileComponent, CurrencyFormatPipe],
+  imports: [LucideDynamicIcon, CardComponent, StatTileComponent, CurrencyFormatPipe, MoneyInputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
@@ -96,14 +97,14 @@ export class BudgetsComponent {
   /** Prepara el alta con una categoría que tuvo gasto y un monto redondeado. */
   protected prefill(category: string, spent: number): void {
     this.newCategory.set(category);
-    this.newAmount.set(String(Math.max(100, Math.ceil(spent / 100) * 100)));
+    this.newAmount.set(formatMoney(Math.max(100, Math.ceil(spent / 100) * 100)));
     this.newError.set(null);
     document.getElementById('budget-amount')?.focus();
   }
 
   protected startEdit(line: BudgetLine): void {
     this.editing.set(line.category);
-    this.editAmount.set(String(line.limit));
+    this.editAmount.set(formatMoney(line.limit));
     this.editError.set(null);
   }
 

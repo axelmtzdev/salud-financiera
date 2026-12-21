@@ -9,6 +9,7 @@ import { CardComponent } from '../../shared/components/card/card.component';
 import { ACCOUNT_COLOR, ACCOUNT_ICON, ACCOUNT_LABEL, ACCOUNT_SHORT_LABEL, DESCRIPTION_MAX_LENGTH, RETENTION_YEARS } from '../../shared/models/categories';
 import { ACCOUNT_KINDS, AccountKind, Transfer } from '../../shared/models/finance.models';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
+import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
 import { CurrencyFormatPipe } from '../../shared/pipes/currency-format.pipe';
 import { DateFormatPipe } from '../../shared/pipes/date-format.pipe';
 import { addYears, todayIso } from '../../shared/utils/date.utils';
@@ -27,7 +28,7 @@ const DIRECTIONS = [
 /** Saldo disponible por cuenta, saldo inicial y traspasos entre efectivo y tarjeta/transferencia. */
 @Component({
   selector: 'app-accounts',
-  imports: [ReactiveFormsModule, LucideDynamicIcon, CardComponent, CurrencyFormatPipe, DateFormatPipe, CountUpDirective],
+  imports: [ReactiveFormsModule, LucideDynamicIcon, CardComponent, CurrencyFormatPipe, DateFormatPipe, CountUpDirective, MoneyInputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accounts.component.html',
   styleUrl: './accounts.component.scss',

@@ -134,3 +134,79 @@ export function projectBalance(input: ProjectionInput): Projection {
   const lowest = months.reduce<ProjectionMonth | null>((low, m) => (!low || m.balance < low.balance ? m : low), null);
   return { basis, start: input.start, months, firstNegative: months.find((m) => m.balance < 0) ?? null, lowest };
 }
+
+export interface ScheduledItem {
+  paymentId: string;
+  name: string;
+  category: string;
+  type: RecurringPayment['type'];
+  kind: RecurringPayment['kind'];
+  date: string;
+  amount: number;
+  /** Ya pagado (o cobrado, si es ingreso) */
+  done: boolean;
+}
+
+export interface ScheduledMonth {
+  key: string;
+  label: string;
+  income: number;
+  expense: number;
+  /** Ingresos − pagos */
+  net: number;
+  /** Lo ya pagado o cobrado del mes, por tipo */
+  doneIncome: number;
+  doneExpense: number;
+  /** Ingresos y pagos ordenados por fecha */
+  items: ScheduledItem[];
+}
+
+/**
+ * Ingresos programados contra pagos registrados en Pagos, mes por mes, empezando por el mes en
+ * curso. Cada mes va completo: lo ya pagado o cobrado también cuenta y se marca como hecho.
+ */
+export function scheduledByMonth(
+  recurring: readonly RecurringPayment[],
+  movements: readonly Movement[],
+  today: string,
+  horizon: number,
+): ScheduledMonth[] {
+  const current = monthKey(today);
+  const months: ScheduledMonth[] = [];
+  for (let i = 0; i < horizon; i++) {
+    const key = shiftMonthKey(current, i);
+    const { from, to } = monthRange(key);
+    const items: ScheduledItem[] = [];
+    for (const rec of recurring) {
+      for (const due of dueDatesBetween(rec, from, to)) {
+        items.push({
+          paymentId: rec.id,
+          name: rec.name,
+          category: rec.category,
+          type: rec.type,
+          kind: rec.kind,
+          date: due,
+          amount: amountFor(rec, due),
+          done: isDuePaid(rec, due, movements),
+        });
+      }
+    }
+    // Por fecha; el mismo día, primero los ingresos
+    items.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'ingreso' ? -1 : 1));
+    const sum = (type: ScheduledItem['type'], onlyDone = false) =>
+      round2(items.filter((it) => it.type === type && (!onlyDone || it.done)).reduce((s, it) => s + it.amount, 0));
+    const income = sum('ingreso');
+    const expense = sum('egreso');
+    months.push({
+      key,
+      label: monthLabel(key),
+      income,
+      expense,
+      net: round2(income - expense),
+      doneIncome: sum('ingreso', true),
+      doneExpense: sum('egreso', true),
+      items,
+    });
+  }
+  return months;
+}

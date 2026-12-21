@@ -1,4 +1,5 @@
 import { provideZonelessChangeDetection } from '@angular/core';
+import { todayIso } from '../../shared/utils/date.utils';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Account } from '../../shared/models/finance.models';
@@ -9,7 +10,7 @@ import { AuthService } from './auth.service';
 import { FinanceService } from './finance.service';
 import { LEGACY_DATA_KEY, StorageService } from './storage.service';
 
-const today = new Date().toISOString().slice(0, 10);
+const today = todayIso();
 const ACCOUNT: Account = { id: 'u1', name: 'Ana', email: 'ana@correo.mx' };
 
 /** Backend en memoria: responde como la API real y permite simular fallas. */

@@ -54,7 +54,7 @@
                 <label class="field-label" [for]="'o-' + kind">{{ label[kind] }}</label>
                 <div class="input-group">
                   <span class="input-prefix">$</span>
-                  <input [id]="'o-' + kind" class="input pc-num" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" [formControlName]="kind" />
+                  <input [id]="'o-' + kind" class="input pc-num" appMoneyInput placeholder="0.00" [formControlName]="kind" />
                 </div>
                 @if (invalid(openingForm.controls[kind])) {
                   <span class="field-error">Escribe un monto de 0 en adelante, con máximo 2 decimales.</span>
@@ -111,7 +111,7 @@
             <label class="field-label" for="t-amount">Monto</label>
             <div class="input-group">
               <span class="input-prefix">$</span>
-              <input id="t-amount" class="input pc-num" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" formControlName="amount" />
+              <input id="t-amount" class="input pc-num" appMoneyInput placeholder="0.00" formControlName="amount" />
             </div>
             @if (invalid(transferForm.controls.amount)) {
               <span class="field-error">Escribe un monto mayor a cero, con máximo 2 decimales.</span>

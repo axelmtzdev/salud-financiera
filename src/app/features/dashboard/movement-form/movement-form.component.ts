@@ -8,6 +8,7 @@ import { FinanceService } from '../../../core/services/finance.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CardComponent } from '../../../shared/components/card/card.component';
 import { AutofocusDirective } from '../../../shared/directives/autofocus.directive';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 import {
   ACCOUNT_ICON,
   ACCOUNT_LABEL,
@@ -25,7 +26,7 @@ const MAX_AMOUNT = 999_999_999;
 
 @Component({
   selector: 'app-movement-form',
-  imports: [ReactiveFormsModule, RouterLink, CardComponent, LucideDynamicIcon, AutofocusDirective],
+  imports: [ReactiveFormsModule, RouterLink, CardComponent, LucideDynamicIcon, AutofocusDirective, MoneyInputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movement-form.component.html',
   styleUrl: './movement-form.component.scss',

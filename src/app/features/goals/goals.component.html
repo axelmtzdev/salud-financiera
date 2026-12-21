@@ -52,7 +52,7 @@
             <label class="field-label" for="g-target">Precio o monto a reunir</label>
             <div class="input-group">
               <span class="input-prefix">$</span>
-              <input id="g-target" class="input pc-num" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" formControlName="target" />
+              <input id="g-target" class="input pc-num" appMoneyInput placeholder="0.00" formControlName="target" />
             </div>
             @if (invalid(goalForm.controls.target)) {
               <span class="field-error">Escribe un monto mayor a cero, con máximo 2 decimales.</span>
@@ -198,7 +198,7 @@
                   <label class="field-label" [for]="'amt-' + p.goal.id">Monto</label>
                   <div class="input-group">
                     <span class="input-prefix">$</span>
-                    <input [id]="'amt-' + p.goal.id" class="input pc-num" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" formControlName="amount" />
+                    <input [id]="'amt-' + p.goal.id" class="input pc-num" appMoneyInput placeholder="0.00" formControlName="amount" />
                   </div>
                   @if (invalid(moveForm.controls.amount)) {
                     <span class="field-error">Escribe un monto mayor a cero.</span>
@@ -243,7 +243,7 @@
                     <label class="field-label" [for]="'buy-' + p.goal.id">Monto de la compra</label>
                     <div class="input-group">
                       <span class="input-prefix">$</span>
-                      <input [id]="'buy-' + p.goal.id" class="input pc-num" type="number" inputmode="decimal" step="0.01" min="0.01" formControlName="amount" />
+                      <input [id]="'buy-' + p.goal.id" class="input pc-num" appMoneyInput placeholder="0.00" formControlName="amount" />
                     </div>
                   </div>
                 </div>

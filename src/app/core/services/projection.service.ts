@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { todayIso } from '../../shared/utils/date.utils';
-import { Projection, projectBalance } from '../../shared/utils/projection.utils';
+import { Projection, ScheduledMonth, projectBalance, scheduledByMonth } from '../../shared/utils/projection.utils';
 import { GoalsService } from './goals.service';
 import { StorageService } from './storage.service';
 
@@ -24,5 +24,11 @@ export class ProjectionService {
       goals,
       contributions,
     });
+  }
+
+  /** Ingresos programados contra pagos de la sección Pagos, mes por mes. */
+  scheduled(horizon: number): ScheduledMonth[] {
+    const { movements, recurring } = this.storage.state();
+    return scheduledByMonth(recurring, movements, todayIso(), horizon);
   }
 }

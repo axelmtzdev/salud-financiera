@@ -48,6 +48,90 @@
     <app-line-chart [points]="chartPoints()" valueLabel="Saldo libre" expenseLabel="Salidas" emptyText="Aún no hay datos para proyectar" />
   </app-card>
 
+  <app-card title="Ingresos contra pagos" subtitle="Tus ingresos programados menos los pagos que registraste en Pagos" [flush]="true">
+    @if (scheduledTotals().empty) {
+      <p class="vacio">
+        Aún no tienes ingresos ni pagos programados.
+        <a routerLink="/pagos">Agrega tus pagos</a> o <a routerLink="/pagos" [queryParams]="{ tipo: 'ingresos' }">tus ingresos</a> para ver aquí lo que te queda cada mes.
+      </p>
+    } @else {
+      <div class="programado-total pc-num">
+        <span>En {{ horizon() }} meses</span>
+        <span class="text-income">+{{ scheduledTotals().income | currencyFormat }}</span>
+        <span class="text-expense">−{{ scheduledTotals().expense | currencyFormat }}</span>
+        <strong [class.text-expense]="scheduledTotals().net < 0">= {{ signed(scheduledTotals().net) }}</strong>
+      </div>
+      <ul class="programado cascada">
+        @for (m of scheduled(); track m.key; let first = $first) {
+          <li>
+            <details class="mes" [open]="first">
+              <summary class="mes__resumen">
+                <svg lucideIcon="chevron-right" [size]="16" class="mes__flecha" aria-hidden="true"></svg>
+                <span class="mes__nombre">
+                  {{ monthName(m.key) }}
+                  @if (first) {<span class="mes__nota">Mes en curso</span>}
+                </span>
+                <span class="mes__cifras pc-num">
+                  <span class="cifra">
+                    <span class="cifra__etiqueta">Ingresos</span>
+                    <span class="text-income">+{{ m.income | currencyFormat }}</span>
+                  </span>
+                  <span class="cifra">
+                    <span class="cifra__etiqueta">Pagos</span>
+                    <span class="text-expense">−{{ m.expense | currencyFormat }}</span>
+                  </span>
+                  <span class="cifra cifra--neto">
+                    <span class="cifra__etiqueta">Te queda</span>
+                    <strong [class.text-expense]="m.net < 0" [class.text-income]="m.net > 0">{{ signed(m.net) }}</strong>
+                  </span>
+                </span>
+                <span
+                  class="mes__barra"
+                  role="img"
+                  [class.mes__barra--excede]="m.expense > m.income"
+                  [attr.aria-label]="'Los pagos son el ' + usage(m).toFixed(0) + '% de los ingresos'"
+                >
+                  <span class="barra-crece" [style.width.%]="usage(m)"></span>
+                </span>
+              </summary>
+
+              @if (m.items.length) {
+                @if (first && (m.doneIncome || m.doneExpense)) {
+                  <p class="mes__hecho pc-num">
+                    <svg lucideIcon="circle-check" [size]="14" aria-hidden="true"></svg>
+                    {{ doneText(m) }}
+                  </p>
+                }
+                <ul class="conceptos">
+                  @for (it of m.items; track it.paymentId + it.date) {
+                    <li class="concepto" [class.concepto--hecho]="it.done">
+                      <span class="concepto__fecha">{{ dayMonth(it.date) }}</span>
+                      <span class="concepto__nombre">
+                        {{ it.name }}
+                        <span class="concepto__categoria">{{ it.category }}</span>
+                      </span>
+                      @if (it.done) {
+                        <span class="concepto__estado" [title]="it.type === 'ingreso' ? 'Ya cobrado' : 'Ya pagado'">
+                          <svg lucideIcon="check" [size]="14" aria-hidden="true"></svg>
+                          {{ it.type === 'ingreso' ? 'Cobrado' : 'Pagado' }}
+                        </span>
+                      }
+                      <span class="concepto__monto pc-num" [class.text-income]="it.type === 'ingreso'" [class.text-expense]="it.type === 'egreso'">
+                        {{ it.type === 'ingreso' ? '+' : '−' }}{{ it.amount | currencyFormat }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="mes__hecho">Sin ingresos ni pagos programados este mes.</p>
+              }
+            </details>
+          </li>
+        }
+      </ul>
+    }
+  </app-card>
+
   <app-card title="Mes por mes" [flush]="true">
     <div class="tabla-scroll">
       <table class="tabla">

@@ -114,7 +114,8 @@
                     <span class="input-prefix">$</span>
                     <input
                       class="input pc-num"
-                      inputmode="decimal"
+                      appMoneyInput
+                      placeholder="0.00"
                       [attr.aria-label]="'Monto de ' + o.payment.name + ' este mes'"
                       [value]="adjustValue()"
                       (input)="adjustValue.set($any($event.target).value)"
@@ -268,7 +269,7 @@
           <label class="field-label" for="r-amount">{{ amountLabel() }}</label>
           <div class="input-group">
             <span class="input-prefix">$</span>
-            <input id="r-amount" class="input pc-num" inputmode="decimal" placeholder="0.00" [value]="amount()" (input)="amount.set($any($event.target).value); formError.set(null)" />
+            <input id="r-amount" class="input pc-num" appMoneyInput placeholder="0.00" [value]="amount()" (input)="amount.set($any($event.target).value); formError.set(null)" />
           </div>
           @if (kind() === 'variable') {
             <span class="field-hint">Se usa mientras no captures el monto real de cada mes ("Ajustar monto").</span>

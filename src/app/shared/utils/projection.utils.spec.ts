@@ -1,7 +1,7 @@
 import { AccountKind, Goal, GoalContribution, Movement, MovementType, RecurringPayment } from '../models/finance.models';
 import { sanitizeContribution, sanitizeGoal } from './data-integrity.utils';
 import { goalProgress, reservedByAccount } from './goals.utils';
-import { projectBalance, projectionBasis } from './projection.utils';
+import { projectBalance, projectionBasis, scheduledByMonth } from './projection.utils';
 
 let seq = 0;
 const mv = (type: MovementType, amount: number, date: string, description = ''): Movement => ({
@@ -130,6 +130,26 @@ describe('projection.utils', () => {
     // Abril: la quincena del 1 ya llegó; falta la del 15 más el promedio de otros ingresos
     expect(p.months[0].income).toBe(16000);
     expect(p.months[1].income).toBe(31000);
+  });
+
+  it('ingresos programados contra pagos, mes completo y marcando lo ya hecho', () => {
+    const nomina = { ...renta, id: 'n', name: 'Nómina', match: 'nomina', category: 'Salario', amount: 15000, day: 1, secondDay: 15, type: 'ingreso' as const };
+    const tarjeta = { ...renta, id: 't', name: 'Tarjeta', match: 'tarjeta', category: 'Deudas', amount: 5000, day: 20, kind: 'variable' as const, amounts: { '2026-05': 7000 } };
+    const moto = { ...renta, id: 'm', name: 'Moto', match: 'moto', category: 'Deudas', amount: 3000, day: 27, kind: 'plazos' as const, installments: 1, startMonth: '2026-04' };
+    const movs = [mv('ingreso', 15000, '2026-04-01', 'Nómina'), mv('egreso', 10000, '2026-04-02', 'Renta')];
+    const [abril, mayo] = scheduledByMonth([renta, nomina, tarjeta, moto], movs, TODAY, 2);
+
+    expect(abril).toEqual(jasmine.objectContaining({ income: 30000, expense: 18000, net: 12000, doneIncome: 15000, doneExpense: 10000 }));
+    expect(abril.items.map((it) => [it.date, it.name, it.done])).toEqual([
+      ['2026-04-01', 'Nómina', true],
+      ['2026-04-02', 'Renta', true],
+      ['2026-04-15', 'Nómina', false],
+      ['2026-04-20', 'Tarjeta', false],
+      ['2026-04-27', 'Moto', false],
+    ]);
+    // Mayo: la moto ya terminó y la tarjeta trae su monto de ese mes
+    expect(mayo).toEqual(jasmine.objectContaining({ income: 30000, expense: 17000, net: 13000, doneIncome: 0, doneExpense: 0 }));
+    expect(mayo.items.find((it) => it.name === 'Tarjeta')?.amount).toBe(7000);
   });
 
   it('valida metas y abonos', () => {

@@ -13,6 +13,7 @@ import { DateFormatPipe } from '../../shared/pipes/date-format.pipe';
 import { monthKey, monthLabel, shiftMonthKey, todayIso } from '../../shared/utils/date.utils';
 import { formatCurrency } from '../../shared/utils/format.utils';
 import { DetectedPayment, InstallmentProgress, Occurrence, PriceChange, lastInstallmentMonth } from '../../shared/utils/recurring.utils';
+import { MoneyInputDirective, formatMoney } from '../../shared/directives/money-input.directive';
 
 type KindOption = { value: PaymentKind; label: string; hint: string };
 
@@ -38,7 +39,7 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
  */
 @Component({
   selector: 'app-recurring',
-  imports: [LucideDynamicIcon, CardComponent, StatTileComponent, CurrencyFormatPipe, DateFormatPipe],
+  imports: [LucideDynamicIcon, CardComponent, StatTileComponent, CurrencyFormatPipe, DateFormatPipe, MoneyInputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
@@ -183,7 +184,7 @@ export class RecurringComponent {
   }
 
   protected startAdjust(o: Occurrence): void {
-    this.adjustValue.set(String(o.amount));
+    this.adjustValue.set(formatMoney(o.amount));
     this.adjusting.set(this.occurrenceKey(o));
   }
 
@@ -244,7 +245,7 @@ export class RecurringComponent {
     this.secondDay.set(p.secondDay ?? 0);
     this.name.set(p.name);
     this.category.set(p.category);
-    this.amount.set(String(p.amount));
+    this.amount.set(formatMoney(p.amount));
     this.frequency.set(p.frequency);
     this.day.set(p.day);
     this.month.set(p.month ?? new Date().getMonth() + 1);

@@ -94,7 +94,8 @@
                   <span class="input-prefix">$</span>
                   <input
                     class="input pc-num"
-                    inputmode="decimal"
+                    appMoneyInput
+                    placeholder="0.00"
                     [value]="editAmount()"
                     (input)="editAmount.set($any($event.target).value)"
                     (keydown.enter)="saveEdit(line.category)"
@@ -166,7 +167,7 @@
             <input
               id="budget-amount"
               class="input pc-num"
-              inputmode="decimal"
+              appMoneyInput
               placeholder="Monto mensual"
               [value]="newAmount()"
               (input)="newAmount.set($any($event.target).value); newError.set(null)"
