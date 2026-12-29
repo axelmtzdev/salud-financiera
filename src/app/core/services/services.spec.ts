@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { todayIso } from '../../shared/utils/date.utils';
+import { createDemoData } from '../../shared/utils/demo-data';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Account } from '../../shared/models/finance.models';
@@ -8,7 +9,7 @@ import { AccountsService } from './accounts.service';
 import { ApiError, ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { FinanceService } from './finance.service';
-import { LEGACY_DATA_KEY, StorageService } from './storage.service';
+import { DEMO_DATA_KEY, LEGACY_DATA_KEY, StorageService } from './storage.service';
 
 const today = todayIso();
 const ACCOUNT: Account = { id: 'u1', name: 'Ana', email: 'ana@correo.mx' };
@@ -105,6 +106,57 @@ describe('Servicios', () => {
       await auth.whenReady();
       expect(auth.isAuthenticated()).toBeTrue();
       expect(TestBed.inject(FinanceService).getById('c1')).toBeDefined();
+    });
+  });
+
+  describe('Demo', () => {
+    const demo = () => ({ ...createDemoData(today) });
+
+    it('guarda los cambios solo en la pestaña y nunca llama al servidor', async () => {
+      const auth = TestBed.inject(AuthService);
+      await auth.whenReady();
+      auth.startDemo(demo());
+      expect(auth.isAuthenticated()).toBeTrue();
+
+      const m = TestBed.inject(FinanceService).add({ type: 'egreso', category: 'Vivienda', amount: 1, date: today, description: '', account: 'banco' })!;
+      const storage = TestBed.inject(StorageService);
+      await storage.refresh();
+      expect(storage.saving()).toBeFalse();
+      expect(api.sent).toEqual([]);
+      expect(sessionStorage.getItem(DEMO_DATA_KEY)).toContain(m.id);
+      expect(localStorage.length).toBe(0);
+
+      auth.logout();
+      await auth.whenReady();
+      expect(auth.isAuthenticated()).toBeFalse();
+      expect(sessionStorage.getItem(DEMO_DATA_KEY)).toBeNull();
+    });
+
+    it('al recargar la página sigue en la demo', async () => {
+      sessionStorage.setItem(DEMO_DATA_KEY, JSON.stringify(demo()));
+      const auth = TestBed.inject(AuthService);
+      await auth.whenReady();
+      expect(auth.isDemo()).toBeTrue();
+      expect(TestBed.inject(FinanceService).movements().length).toBeGreaterThan(100);
+    });
+
+    it('no toca la cuenta real del navegador y al salir regresa a ella', async () => {
+      api.serverData = { movements: [{ id: 'real', type: 'egreso', category: 'Vivienda', amount: 5, date: today }] };
+      const auth = await loggedIn();
+      const finance = TestBed.inject(FinanceService);
+      const cache = localStorage.getItem('salud-financiera.cache.u1');
+
+      auth.startDemo(demo());
+      finance.clearMovements();
+      expect(finance.getById('real')).toBeUndefined();
+      expect(localStorage.getItem('salud-financiera.cache.u1')).toBe(cache);
+      expect(api.token).toBe('t1');
+
+      auth.logout();
+      await auth.whenReady();
+      expect(auth.userName()).toBe('Ana');
+      expect(finance.getById('real')).toBeDefined();
+      expect(api.sent).toEqual([]);
     });
   });
 

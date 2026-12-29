@@ -76,6 +76,14 @@ form {
   color: var(--texto-tenue);
 }
 
+.auth-demo {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+
+  p { margin: 8px 0 0; font-size: 12px; text-align: center; color: var(--texto-tenue); }
+}
+
 .auth-footer {
   margin: 20px 0 0;
   text-align: center;

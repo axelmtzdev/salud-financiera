@@ -73,6 +73,13 @@ import { afterLoginTarget } from '../../quick-add/quick-add-stash';
         }
       </form>
 
+      <div class="auth-demo">
+        <a class="pc-boton pc-boton--grande pc-boton--bloque boton-elevado" routerLink="/demo">
+          <svg lucideIcon="sparkles" [size]="16" aria-hidden="true"></svg> Ver demo
+        </a>
+        <p>Sin registrarte, con datos ficticios.</p>
+      </div>
+
       <p class="auth-footer">¿No tienes cuenta? <a class="link-btn" routerLink="/registro">Crear cuenta</a></p>
     </section>
   `,

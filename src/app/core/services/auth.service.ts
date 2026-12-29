@@ -1,11 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Account } from '../../shared/models/finance.models';
+import { Account, AppData } from '../../shared/models/finance.models';
 import { ApiError, ApiService } from './api.service';
 import { StorageService } from './storage.service';
 import { ToastService } from './toast.service';
 
 const ACCOUNT_KEY = 'salud-financiera.account';
+const DEMO_ACCOUNT: Account = { id: 'demo', name: 'Sofía', email: 'sofia@example.com' };
 
 interface SessionResponse {
   token: string;
@@ -28,9 +29,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly userName = computed(() => this._user()?.name ?? '');
 
+  /** Sesión de demostración: datos ficticios, sin cuenta ni servidor. */
+  readonly isDemo = this.storage.demo;
+
   /** Restaurando la sesión guardada sin caché: hay que esperar al servidor. */
   readonly restoring = signal(true);
-  private readonly ready: Promise<void>;
+  private ready: Promise<void>;
 
   constructor() {
     this.api.onUnauthorized = () => this.expire();
@@ -50,7 +54,22 @@ export class AuthService {
     await this.startSession(await this.api.post<SessionResponse>('/api/auth/login', { email: email.trim(), password }));
   }
 
+  /** Entra a la demo (o la reinicia) con estos datos. */
+  startDemo(data: AppData): void {
+    this.storage.openDemo(data);
+    this._user.set(DEMO_ACCOUNT);
+    this.restoring.set(false);
+  }
+
   logout(): void {
+    if (this.isDemo()) {
+      // Al salir de la demo se recupera la cuenta real, si había una con sesión en este navegador
+      this.storage.close();
+      this._user.set(null);
+      this.restoring.set(true);
+      this.ready = this.restore().finally(() => this.restoring.set(false));
+      return;
+    }
     // Se avisa al servidor sin esperar: aunque falle, en este dispositivo la sesión termina
     if (this.api.hasToken()) this.api.post('/api/auth/logout').catch(() => undefined);
     this.clearLocal();
@@ -71,6 +90,10 @@ export class AuthService {
   }
 
   private async restore(): Promise<void> {
+    if (this.storage.restoreDemo()) {
+      this._user.set(DEMO_ACCOUNT);
+      return;
+    }
     if (!this.api.hasToken()) return;
     const cached = readAccount();
     if (cached && this.storage.open(cached.id)) {
@@ -81,8 +104,10 @@ export class AuthService {
     }
     try {
       const { user } = await this.api.get<{ user: Account }>('/api/auth/me');
+      if (this.isDemo()) return;
       this.storage.open(user.id);
       await this.storage.refresh();
+      if (this.isDemo()) return;
       this.setUser(user);
     } catch {
       // 401: onUnauthorized ya limpió. Sin conexión: se muestra el login y el token se conserva
@@ -94,11 +119,13 @@ export class AuthService {
     this.api
       .get<{ user: Account }>('/api/auth/me')
       .then(({ user }) => {
+        // Se abrió la demo mientras respondía el servidor
+        if (this.isDemo()) return;
         this.setUser(user);
         return this.storage.refresh();
       })
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 0) {
+        if (err instanceof ApiError && err.status === 0 && !this.isDemo()) {
           this.toast.show('Sin conexión con el servidor: ves tu última información guardada.');
         }
       });
@@ -118,6 +145,10 @@ export class AuthService {
 
   /** El servidor rechazó el token: expiró, se cerró sesión en otro lado o se cambió la contraseña. */
   private expire(): void {
+    if (this.isDemo()) {
+      this.api.setToken(null);
+      return;
+    }
     if (!this._user()) {
       this.clearLocal();
       return;

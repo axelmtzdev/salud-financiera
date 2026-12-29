@@ -8,6 +8,11 @@
   </header>
 
   <div class="grid">
+    @if (auth.isDemo()) {
+      <app-card title="Perfil" subtitle="Estás viendo la demo">
+        <p class="muted">Con una cuenta propia, aquí cambias tu nombre y contraseña, o eliminas tu cuenta. En la demo no hay cuenta: los datos son ficticios.</p>
+      </app-card>
+    } @else {
     <app-card title="Perfil" [subtitle]="email()">
       <form [formGroup]="profile" (ngSubmit)="saveProfile()" class="form-grid" novalidate>
         <div class="field">
@@ -68,6 +73,7 @@
         </div>
       </form>
     </app-card>
+    }
 
     <app-card title="Categorías personalizadas" [subtitle]="'Máximo ' + categoryMax + ' caracteres por nombre'">
       @for (type of types; track type) {
@@ -108,7 +114,7 @@
 
     <app-quick-add-settings />
 
-    <app-card title="Datos" subtitle="Se guardan en tu cuenta y los ves en todos tus dispositivos">
+    <app-card title="Datos" [subtitle]="auth.isDemo() ? 'En la demo se guardan solo en esta pestaña' : 'Se guardan en tu cuenta y los ves en todos tus dispositivos'">
       <div class="usage">
         <div class="usage__row">
           <span>{{ movementCount() }} movimientos</span>
@@ -164,6 +170,7 @@
         </div>
         <button type="button" class="pc-boton boton-elevado boton-peligro" (click)="clearMovements()" [disabled]="!movementCount()">Borrar movimientos</button>
       </div>
+      @if (!auth.isDemo()) {
       <form [formGroup]="deletion" (ngSubmit)="deleteAccount()" class="danger-zone" novalidate>
         <div class="danger-zone__text">
           <strong>Eliminar mi cuenta</strong>
@@ -181,6 +188,7 @@
           Eliminar cuenta
         </button>
       </form>
+      }
     </app-card>
   </div>
 </div>

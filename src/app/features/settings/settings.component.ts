@@ -29,7 +29,7 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Oc
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   protected readonly finance = inject(FinanceService);
   protected readonly storage = inject(StorageService);
   private readonly confirm = inject(ConfirmService);

@@ -10,6 +10,17 @@ export const authGuard: CanActivateFn = async () => {
   return auth.isAuthenticated() || router.createUrlTree(['/login']);
 };
 
+/** `/demo`: enlace directo a la demo. Si ya estaba abierta en esta pestaña, conserva sus cambios. */
+export const demoGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isDemo()) {
+    const { createDemoData } = await import('../../shared/utils/demo-data');
+    auth.startDemo(createDemoData());
+  }
+  return router.createUrlTree(['/movimientos']);
+};
+
 /** Login y registro: con sesión activa se va directo a la app. */
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);

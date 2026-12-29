@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guards';
+import { authGuard, demoGuard, guestGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   {
@@ -9,6 +9,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
   },
   { path: 'bienvenida', redirectTo: 'registro' },
+  { path: 'demo', canActivate: [demoGuard], children: [] },
   {
     path: 'login',
     title: 'Iniciar sesión · Salud Financiera',

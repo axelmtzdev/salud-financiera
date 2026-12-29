@@ -10,6 +10,9 @@ const CACHE_PREFIX = 'salud-financiera.cache.';
 export const LEGACY_DATA_KEY = 'salud-financiera.data';
 /** Al subirlos o descartarlos se conservan aquí como respaldo. */
 const LEGACY_BACKUP_KEY = 'salud-financiera.data.respaldo';
+/** Datos de la demo: solo viven en la pestaña (sessionStorage). */
+export const DEMO_DATA_KEY = 'salud-financiera.demo';
+const DEMO_USER_ID = 'demo';
 /** Al volver a la pestaña se recarga del servidor si pasó este tiempo (cambios hechos en otro dispositivo). */
 const REFRESH_AFTER_MS = 60_000;
 
@@ -36,9 +39,13 @@ export class StorageService {
   /** Hay cambios que el servidor aún no confirma. */
   readonly saving = computed(() => this.queue().length > 0);
 
+  private readonly _demo = signal(false);
+  /** Modo demo: los cambios se quedan en esta pestaña y nunca se envían al servidor. */
+  readonly demo = this._demo.asReadonly();
+
   private readonly legacy = signal<AppData | null>(readLegacy());
   /** Datos de la versión anterior pendientes de subir o descartar. */
-  readonly legacyData = this.legacy.asReadonly();
+  readonly legacyData = computed(() => (this._demo() ? null : this.legacy()));
 
   private userId: string | null = null;
   private confirmed: AppData = createEmptyData();
@@ -64,6 +71,7 @@ export class StorageService {
 
   /** Empieza a trabajar con los datos de un usuario. Devuelve true si había una copia en caché. */
   open(userId: string): boolean {
+    this._demo.set(false);
     this.userId = userId;
     this.queue.set([]);
     let cached: AppData | null = null;
@@ -77,10 +85,30 @@ export class StorageService {
     return cached !== null;
   }
 
+  /** Cambia a los datos de la demo. No toca la caché de una cuenta real que tenga sesión en este navegador. */
+  openDemo(data: AppData): void {
+    this._demo.set(true);
+    this.userId = DEMO_USER_ID;
+    this.queue.set([]);
+    this.setDemo(sanitizeAppData(data).data);
+  }
+
+  /** Recupera la demo que estaba abierta en esta pestaña (al recargar la página). */
+  restoreDemo(): boolean {
+    let data: AppData | null = null;
+    try {
+      data = parseData(sessionStorage.getItem(DEMO_DATA_KEY));
+    } catch {
+      /* almacenamiento no disponible */
+    }
+    if (data) this.openDemo(data);
+    return data !== null;
+  }
+
   /** Descarga del servidor la versión vigente (espera a que se envíen los cambios pendientes). */
   async refresh(): Promise<void> {
     const userId = this.userId;
-    if (!userId) return;
+    if (!userId || this._demo()) return;
     await this.flush();
     const { data, purged } = await this.api.get<{ data: unknown; purged: number }>('/api/data');
     // Si cambió el usuario o hubo cambios mientras se descargaba, esta versión ya no sirve
@@ -93,10 +121,12 @@ export class StorageService {
   /** Cierra la sesión de datos y borra la caché de este dispositivo. */
   close(): void {
     try {
-      if (this.userId) localStorage.removeItem(this.cacheKey());
+      if (this._demo()) sessionStorage.removeItem(DEMO_DATA_KEY);
+      else if (this.userId) localStorage.removeItem(this.cacheKey());
     } catch {
       /* almacenamiento no disponible */
     }
+    this._demo.set(false);
     this.userId = null;
     this.queue.set([]);
     this.confirmed = createEmptyData();
@@ -111,6 +141,10 @@ export class StorageService {
     if (!this.userId) return false;
     const prev = this._state();
     const next = mutator(prev);
+    if (this._demo()) {
+      this.setDemo(next);
+      return true;
+    }
     const changes = diffAppData(prev, next);
     this._state.set(next);
     if (isEmptyChanges(changes)) return true;
@@ -170,6 +204,16 @@ export class StorageService {
       this.writeCache(item.next);
     }
     return true;
+  }
+
+  private setDemo(data: AppData): void {
+    this.confirmed = data;
+    this._state.set(data);
+    try {
+      sessionStorage.setItem(DEMO_DATA_KEY, JSON.stringify(data));
+    } catch {
+      /* la demo vivirá solo en memoria */
+    }
   }
 
   private setConfirmed(data: AppData, persist: boolean): void {

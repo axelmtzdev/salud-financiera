@@ -80,6 +80,13 @@ export const PASSWORD_MIN_LENGTH = 8;
         }
       </form>
 
+      <div class="auth-demo">
+        <a class="pc-boton pc-boton--grande pc-boton--bloque boton-elevado" routerLink="/demo">
+          <svg lucideIcon="sparkles" [size]="16" aria-hidden="true"></svg> Ver demo
+        </a>
+        <p>Sin registrarte, con datos ficticios.</p>
+      </div>
+
       <p class="auth-footer">¿Ya tienes cuenta? <a class="link-btn" routerLink="/login">Inicia sesión</a></p>
     </section>
   `,

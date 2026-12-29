@@ -1,6 +1,25 @@
 # Salud Financiera
 
-Web app de finanzas personales con cuentas de usuario: inicias sesión con correo y contraseña y ves tus datos en cualquier dispositivo.
+Web app de finanzas personales: registra ingresos y gastos, controla presupuestos y pagos, ahorra para metas y proyecta cuánto dinero tendrás en los próximos meses.
+
+**[Ver la demo →](https://salud-financiera-app.netlify.app/demo)** Sin registro, con datos ficticios. Entra al instante y puedes modificar lo que quieras: los cambios se quedan en tu pestaña.
+
+![Pantalla principal con saldo disponible, cargos por confirmar y pagos del mes](docs/capturas/inicio.png)
+
+| Análisis | Proyección (modo oscuro) | Móvil |
+|---|---|---|
+| ![Totales, ahorro y recomendaciones del mes](docs/capturas/analisis.png) | ![Saldo libre proyectado mes a mes](docs/capturas/proyeccion.png) | <img src="docs/capturas/movil.png" alt="Pantalla principal en el celular" width="220"> |
+
+## Lo más interesante del código
+
+- **Interfaz optimista con sincronización.** Cada cambio se ve al instante y se envía al servidor solo la diferencia, en orden. Si el servidor lo rechaza, la pantalla regresa al último estado confirmado. → [`storage.service.ts`](src/app/core/services/storage.service.ts)
+- **Una sola validación para cliente y servidor.** La API importa las mismas reglas que usa el frontend. → [`data-integrity.utils.ts`](src/app/shared/utils/data-integrity.utils.ts)
+- **Proyección y detección de pagos.** Funciones puras que reconocen pagos recurrentes en el historial, avisan cambios de precio y calculan el saldo futuro. → [`projection.utils.ts`](src/app/shared/utils/projection.utils.ts), [`recurring.utils.ts`](src/app/shared/utils/recurring.utils.ts)
+- **Autenticación propia.** Contraseñas con `scrypt`, sesiones revocables guardadas como hash y límite de intentos. → [`server/src`](server/src)
+- **Gráficas en SVG sin librerías**, con paleta validada para daltonismo, modo oscuro y respeto a "reducir movimiento".
+- **Más de 180 pruebas automáticas** entre frontend (Jasmine) y API (`node:test` con Postgres en memoria).
+
+## Arquitectura
 
 | Parte | Tecnología | Dónde vive |
 |---|---|---|
@@ -61,6 +80,7 @@ Sin cambios: Netlify compila con `npm run build` (configuración de producción,
 | Sección | Qué incluye |
 |---|---|
 | **Cuenta** | Registro con nombre, correo y contraseña; inicio y cierre de sesión. La sesión se mantiene en el dispositivo hasta 60 días sin uso. Si el navegador tenía datos de la versión anterior (solo locales), se ofrece subirlos a la cuenta sin duplicar. |
+| **Demo** | `/demo` abre la app con un año de datos ficticios calculados a partir de hoy (`demo-data.ts`). Vive en `sessionStorage`: no llama a la API ni toca la cuenta que tenga sesión en ese navegador. |
 | **Movimientos** | Resumen del mes, recomendación destacada, listado (más recientes primero) con filtros por tipo, categoría, rango de fechas y búsqueda por descripción. Ver detalle, editar y eliminar (con confirmación y opción **Deshacer**). |
 | **Registrar** | Ingreso/egreso con monto, categoría, fecha y descripción opcional. Categorías personalizadas (máx. 20 caracteres), validación y confirmación visual. "Guardar y agregar otro" para capturas en serie. |
 | **Cuentas** | Forma de pago en cada movimiento (efectivo o tarjeta/transferencia), saldo inicial por cuenta a una fecha y traspasos (retiros de cajero y depósitos) que no cuentan como gasto ni ingreso. Saldo disponible total y por cuenta en la pantalla principal; en Cuentas, cómo se llegó a cada saldo. Las tarjetas de crédito no son una cuenta: tendrán su propio módulo. |

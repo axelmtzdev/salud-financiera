@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@an
 import { Router, RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../../shared/components/header/header.component';
 import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-nav.component';
+import { DemoBannerComponent } from '../../shared/components/demo-banner/demo-banner.component';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { AuthService } from '../services/auth.service';
 import { ConfirmService } from '../services/confirm.service';
@@ -13,13 +14,16 @@ const LEGACY_LATER_KEY = 'salud-financiera.subir-despues';
 /** Layout de la zona privada: header + navegación + contenido. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, HeaderComponent, SidebarComponent, BottomNavComponent],
+  imports: [RouterOutlet, HeaderComponent, SidebarComponent, BottomNavComponent, DemoBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-header [userName]="auth.userName()" [saving]="storage.saving()" (logout)="logout()" />
     <div class="shell">
       <app-sidebar />
       <main class="shell__main">
+        @if (auth.isDemo()) {
+          <app-demo-banner />
+        }
         <router-outlet />
       </main>
     </div>
